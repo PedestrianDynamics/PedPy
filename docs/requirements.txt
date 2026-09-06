@@ -7,3 +7,4 @@ sphinx-notfound-page==1.1.0
 sphinx-favicon==1.1.0
 sphinx-book-theme==1.4.0
 sphinx-autoapi==3.9.0
+zenodo-bibtex-exporter==0.1.0
