@@ -7,6 +7,8 @@ Version 1.6.0 (YYYY-MM-DD)
 
 **New features:**
 
+- Add :code:`animate_trajectories` to animate trajectories frame-by-frame, optionally colored by per-pedestrian values (e.g., speed or Voronoi density) and with fading trails.
+
 **What's changed:**
 
 - Speed up Voronoi-based profiles (:attr:`DensityMethod.VORONOI`, :attr:`SpeedMethod.VORONOI`, :attr:`SpeedMethod.ARITHMETIC`) and :func:`~compute_grid_cell_polygon_intersection_area` with a spatial index: only grid cells and Voronoi polygons that overlap are intersected. Results are unchanged.
