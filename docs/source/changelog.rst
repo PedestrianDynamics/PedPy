@@ -8,6 +8,7 @@ Version 1.6.0 (YYYY-MM-DD)
 **New features:**
 
 - Add :code:`animate_trajectories` to animate trajectories frame-by-frame, optionally colored by per-pedestrian values (e.g., speed or Voronoi density) and with fading trails.
+- Add :code:`animate_voronoi_cells` to animate the individual Voronoi cells, colored by e.g. the density, optionally with the pedestrian positions.
 
 **What's changed:**
 

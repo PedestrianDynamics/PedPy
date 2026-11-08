@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import shapely
-from matplotlib.collections import LineCollection
+from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.colors import Normalize, to_rgb
 from matplotlib.patches import Polygon
 from mpl_toolkits.axes_grid1 import make_axes_locatable
@@ -1945,6 +1945,194 @@ def animate_trajectories(  # noqa: PLR0912,PLR0915
         init_func=_init,
         frames=frames,
         interval=_animation_interval(traj.frame_rate, frame_step, realtime_factor),
+        blit=False,  # the frame counter is in the title, outside the blitted axes area
+    )
+
+
+def animate_voronoi_cells(  # noqa: PLR0915
+    *,
+    voronoi_data: pd.DataFrame,
+    traj_data: Optional[TrajectoryData] = None,
+    walkable_area: Optional[WalkableArea] = None,
+    measurement_area: Optional[MeasurementArea] = None,
+    color_by_column: str = DENSITY_COL,
+    frame_step: int = 1,
+    realtime_factor: float = 1.0,
+    axes: Optional[matplotlib.axes.Axes] = None,
+    **kwargs: Any,
+) -> matplotlib.animation.FuncAnimation:
+    """Animate the individual Voronoi cells frame-by-frame.
+
+    Each pedestrian's Voronoi cell is drawn and colored by the values in
+    *color_by_column*. Only the outer border of the cells is drawn, holes in
+    cells are not displayed. The returned
+    :class:`matplotlib.animation.FuncAnimation` is rendered by the caller,
+    see :func:`animate_trajectories` for the options.
+
+    Args:
+        voronoi_data (pd.DataFrame): individual Voronoi data as returned by
+            :func:`~method_utils.compute_individual_voronoi_polygons`, needs
+            to contain the columns 'id', 'frame', 'polygon' and the column
+            named by *color_by_column*
+        traj_data (TrajectoryData, optional): adds the pedestrian positions
+            to the animation if provided, also used for the frame rate
+        walkable_area (WalkableArea, optional): displayed as static background
+        measurement_area (MeasurementArea, optional): displayed as static
+            background
+        color_by_column (str): column in *voronoi_data* used to color the
+            cells (default: :data:`~pedpy.column_identifier.DENSITY_COL`)
+        frame_step (int): step between animated frames, at least 1
+            (default 1)
+        realtime_factor (float): playback speed relative to real time,
+            e.g. 2 plays twice as fast (default 1). Without *traj_data* the
+            frame rate is unknown, then 1 means 50 ms per animated frame.
+        axes (matplotlib.axes.Axes, optional): axes to draw on;
+            a new figure is created when None
+        kwargs: additional appearance parameters, see below
+
+    Keyword Args:
+        title (optional): axes title
+        x_label (optional): x-axis label
+        y_label (optional): y-axis label
+        ped_color (optional): color of the pedestrian positions
+        ped_size (optional): size of the pedestrian positions (default 15)
+        voronoi_border_color (optional): border color of the Voronoi cells
+        voronoi_border_width (optional): border width of the Voronoi cells
+        voronoi_alpha (optional): alpha of the Voronoi cells
+        cmap (optional): colormap of the cells (default ``"YlGn"``)
+        vmin (optional): colormap lower bound (default: data minimum)
+        vmax (optional): colormap upper bound (default: data maximum)
+        show_colorbar (optional): display a colorbar (default True)
+        cb_label (optional): colorbar label (defaults to a label matching
+            *color_by_column*)
+        ma_line_color (optional): border color of the measurement area
+        ma_line_width (optional): border line width of the measurement area
+        ma_color (optional): fill color of the measurement area
+        ma_alpha (optional): fill alpha of the measurement area
+        border_line_color (optional): walkable area border color
+        border_line_width (optional): walkable area border line width
+        hole_color (optional): color of walkable area holes
+        hole_alpha (optional): alpha of walkable area holes
+
+    Returns:
+        :class:`matplotlib.animation.FuncAnimation`
+    """
+    if frame_step < 1:
+        raise PedPyValueError(f"frame_step needs to be at least 1, got {frame_step}.")
+    if realtime_factor <= 0:
+        raise PedPyValueError(f"realtime_factor needs to be greater than 0, got {realtime_factor}.")
+    if color_by_column not in voronoi_data.columns:
+        raise PedPyValueError(f"Column '{color_by_column}' not found in voronoi_data.")
+
+    title = kwargs.pop("title", "")
+    x_label = kwargs.pop("x_label", "x / m")
+    y_label = kwargs.pop("y_label", "y / m")
+    ped_color = kwargs.pop("ped_color", PEDPY_BLUE)
+    ped_size = kwargs.pop("ped_size", 15)
+    voronoi_border_color = kwargs.pop("voronoi_border_color", PEDPY_BLUE)
+    voronoi_border_width = kwargs.pop("voronoi_border_width", 1)
+    voronoi_alpha = kwargs.pop("voronoi_alpha", 1)
+    cmap_name = kwargs.pop("cmap", "YlGn")
+    vmin = kwargs.pop("vmin", None)
+    vmax = kwargs.pop("vmax", None)
+    show_colorbar = kwargs.pop("show_colorbar", True)
+    cb_label = kwargs.pop("cb_label", None)
+    ma_line_color = kwargs.pop("ma_line_color", PEDPY_BLUE)
+    ma_line_width = kwargs.pop("ma_line_width", 1.0)
+    ma_color = kwargs.pop("ma_color", PEDPY_BLUE)
+    ma_alpha = kwargs.pop("ma_alpha", 0.2)
+
+    if axes is None:
+        _, axes = plt.subplots()
+    fig = axes.get_figure(root=True)
+    if fig is None:
+        raise PedPyRuntimeError("The axes are not part of a figure.")
+
+    if walkable_area is not None:
+        plot_walkable_area(walkable_area=walkable_area, axes=axes, **kwargs)
+
+    if measurement_area is not None:
+        _plot_polygon(
+            axes=axes,
+            polygon=measurement_area.polygon,
+            line_color=ma_line_color,
+            line_width=ma_line_width,
+            polygon_alpha=ma_alpha,
+            polygon_color=ma_color,
+        )
+
+    # Sort by frame once, so that the per-frame update only has to slice
+    data = voronoi_data
+    if traj_data is not None:
+        data = data.drop(columns=[X_COL, Y_COL], errors="ignore").merge(
+            traj_data.data[[ID_COL, FRAME_COL, X_COL, Y_COL]], on=[ID_COL, FRAME_COL]
+        )
+    data = data.sort_values(FRAME_COL, kind="stable")
+    frame_arr = data[FRAME_COL].to_numpy()
+    polygons = data[POLYGON_COL].to_numpy()
+    values = data[color_by_column].to_numpy(dtype=float)
+    positions = data[[X_COL, Y_COL]].to_numpy() if traj_data is not None else None
+
+    unique_frames, frame_slices = _slice_by_frame(frame_arr)
+
+    _setup_animation_axes(
+        axes,
+        bounds=walkable_area.bounds
+        if walkable_area is not None
+        else traj_data.bounds
+        if traj_data is not None
+        else tuple(shapely.total_bounds(polygons)),
+        x_label=x_label,
+        y_label=y_label,
+    )
+    title_artist = axes.title
+
+    cells = PolyCollection(
+        [],
+        cmap=cmap_name,
+        norm=Normalize(
+            vmin=float(np.nanmin(values)) if vmin is None else vmin,
+            vmax=float(np.nanmax(values)) if vmax is None else vmax,
+        ),
+        edgecolors=voronoi_border_color,
+        linewidths=voronoi_border_width,
+        alpha=voronoi_alpha,
+        zorder=3,
+    )
+    axes.add_collection(cells)
+    heads = axes.scatter([], [], color=ped_color, s=ped_size, zorder=5)
+
+    if show_colorbar:
+        if cb_label is None:
+            cb_label = {DENSITY_COL: r"$\rho$ / $\frac{1}{m^2}$", SPEED_COL: r"v / $\frac{m}{s}$"}.get(
+                color_by_column, color_by_column
+            )
+        fig.colorbar(cells, ax=axes, label=cb_label)
+
+    frame_rate = traj_data.frame_rate if traj_data is not None else 0
+
+    def _init() -> tuple[matplotlib.artist.Artist, ...]:
+        cells.set_verts([])
+        cells.set_array(np.array([]))
+        heads.set_offsets(np.empty((0, 2)))
+        title_artist.set_text(title)
+        return cells, heads, title_artist
+
+    def _update(frame: int) -> tuple[matplotlib.artist.Artist, ...]:
+        start, end = frame_slices[frame]
+        cells.set_verts([shapely.get_coordinates(polygon.exterior) for polygon in polygons[start:end]])
+        cells.set_array(values[start:end])
+        if positions is not None:
+            heads.set_offsets(positions[start:end])
+        title_artist.set_text(_animation_frame_title(title, frame, frame_rate))
+        return cells, heads, title_artist
+
+    return matplotlib.animation.FuncAnimation(
+        fig,
+        _update,
+        init_func=_init,
+        frames=unique_frames[::frame_step].tolist(),
+        interval=_animation_interval(frame_rate, frame_step, realtime_factor),
         blit=False,  # the frame counter is in the title, outside the blitted axes area
     )
 
