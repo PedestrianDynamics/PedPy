@@ -3,13 +3,13 @@ name: pedpy-ci
 on:
   schedule:
     # Runs at 02:00 a.m. each Sunday
-    - cron: '00 2 * * 0'
+    - cron: "00 2 * * 0"
   push:
     branches:
       - main
       - rls-*
     tags:
-      - '**'
+      - "**"
   pull_request:
     branches:
       - main
@@ -28,8 +28,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04 ]
-        python-version: [ '3.11' ]
+        os: [ubuntu-26.04]
+        python-version: ["3.11"]
     runs-on: ${{ matrix.os }}
     continue-on-error: true
 
@@ -56,14 +56,13 @@ jobs:
         run: |
           ${{github.workspace}}/scripts/ci.sh
 
-
   build:
     needs: pre-build-checks
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04, macos-14, macos-15, macos-26, windows-latest ]
-        python-version: [ '3.11' ]
+        os: [ubuntu-26.04, macos-15, macos-26, windows-latest]
+        python-version: ["3.11"]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -91,25 +90,25 @@ jobs:
 
       - name: Upload results to Codecov
         uses: codecov/codecov-action@v7
-        if: matrix.os == 'ubuntu-24.04'
+        if: matrix.os == 'ubuntu-26.04'
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Build wheel
         id: build-wheel
-        if: matrix.os == 'ubuntu-24.04'
+        if: matrix.os == 'ubuntu-26.04'
         run: |
           python3 -m build
 
       - name: Upload wheel as artifact
-        if: matrix.os == 'ubuntu-24.04'
+        if: matrix.os == 'ubuntu-26.04'
         uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
 
       - name: Upload notebooks and demo files as artifacts
-        if: matrix.os == 'ubuntu-24.04'
+        if: matrix.os == 'ubuntu-26.04'
         uses: actions/upload-artifact@v7
         with:
           name: demos_usage
@@ -121,8 +120,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04, macos-14, macos-15, macos-26, windows-latest ]
-        python-version: [ '3.11', '3.12' , '3.13', '3.14']
+        os: [ubuntu-26.04, macos-15, macos-26, windows-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -166,12 +165,12 @@ jobs:
 
   publish:
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags')}}
-    needs: [ build, test ]
+    needs: [build, test]
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04 ]
-        python-version: [ '3.11' ]
+        os: [ubuntu-26.04]
+        python-version: ["3.11"]
     runs-on: ${{ matrix.os }}
 
     steps:
