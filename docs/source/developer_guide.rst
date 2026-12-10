@@ -31,6 +31,8 @@ Enhancement requests
 You can submit feature requests on our `GitHub discussions <https://github.com/PedestrianDynamics/PedPy/discussions>`_.
 When submitting a feature request, please provide a clear and detailed description of the feature you would like to see added, along with any relevant use cases or examples.
 
+If you plan to implement a larger change yourself, please agree on it with the maintainers in such a discussion before you start coding (see "Contribute to the code" below).
+
 We can't promise to implement every feature request, but we do carefully consider all requests and prioritize them based on their potential impact on the community and feasibility.
 Your input is valuable to us and helps us to ensure that *PedPy* is meeting the needs of our users.
 
@@ -108,11 +110,40 @@ As you progress, make small and logical commits to track your changes effectivel
     $ git add .
     $ git commit -m "Your commit message"
 
+.. important::
+
+  All commits containing AI-generated code must be flagged with a git trailer naming the model and the provider's
+  no-reply address, e.g.:
+
+  .. code-block:: bash
+
+      $ git commit -m "Your commit message" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+
+  If the tool you use has no clear no-reply address from the model provider (e.g., GitHub Copilot), name both the
+  tool and the model in the trailer and use the tool's address.
+  This way GitHub still links the commit to the tool's account, and the model is visible:
+
+  .. code-block:: bash
+
+      $ git commit -m "Your commit message" -m "Co-Authored-By: GitHub Copilot (GPT-6.1 Terra) <223556219+Copilot@users.noreply.github.com>"
+
+  You remain responsible for every line you submit, so review and understand it before opening a Pull Request.
+  Pull Requests with unmarked AI-generated code may be closed.
+
 **5. Push Changes and Open a Pull Request:** Once you are satisfied with your changes, push the branch to your forked repository on GitHub. From there, you can open a Pull Request (PR) against the original project's repository. This allows the project maintainers to review your changes, provide feedback, and merge them into the main codebase if they meet the project's guidelines and standards.
 
 .. code-block:: bash
 
     $ git push origin your-branch-name
+
+.. important::
+
+  Anything beyond a trivial fix (e.g., a typo or a small bug fix) must be discussed first in a
+  `GitHub issue <https://github.com/PedestrianDynamics/PedPy/issues>`_ or
+  `GitHub discussion <https://github.com/PedestrianDynamics/PedPy/discussions>`_ and agreed on by a maintainer
+  before you open a Pull Request.
+  This applies in particular to submitting multiple Pull Requests at once (mass PRs).
+  Pull Requests that were not discussed beforehand may be closed without review.
 
 Throughout this process, it's important to keep your forked repository in sync with the original project by regularly fetching and merging the latest changes from the upstream repository.
 This ensures that your contributions are based on the most recent code.
