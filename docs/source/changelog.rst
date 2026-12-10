@@ -2,6 +2,11 @@
 Changelog
 *********
 
+Version 1.5.2 (2026-12-11)
+==========================
+
+- Fix missed crossings when a pedestrian's position lies just beyond a measurement line. This may change results from :code:`compute_n_t`, :code:`compute_flow`, and :code:`compute_time_distance_line`.
+
 Version 1.5.1 (2026-07-21)
 ==========================
 

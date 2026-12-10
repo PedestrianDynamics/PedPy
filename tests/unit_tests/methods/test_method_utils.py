@@ -10,11 +10,13 @@ from pedpy.data.geometry import MeasurementLine
 from pedpy.data.trajectory_data import TrajectoryData
 from pedpy.methods.method_utils import (
     DataValidationStatus,
+    _compute_crossing_frames,
     _compute_orthogonal_speed_in_relation_to_proportion,
     _compute_partial_line_length,
     compute_crossing_frames,
     compute_neighbor_distance,
     compute_neighbors,
+    compute_time_distance_line,
     is_individual_speed_valid,
     is_species_valid,
 )
@@ -233,6 +235,68 @@ def test_compute_crossing_frame_movement_across_line(frames_before, frames_after
     assert len(crossing_frames) == 1
     assert crossing_frames.iloc[0].id == 1
     assert crossing_frames.iloc[0].frame == frames_before
+
+
+@pytest.mark.parametrize(
+    "x",
+    [
+        [0.224759, 0.250009, 0.27654],
+        [0.27654, 0.249991, 0.224759],
+    ],
+)
+def test_compute_crossing_frame_just_beyond_line(x):
+    traj = TrajectoryData(data=pd.DataFrame({"id": 145, "frame": [0, 1, 2], "x": x, "y": 0}), frame_rate=25)
+    ml = MeasurementLine([(0.25, -0.35), (0.25, 0.35)])
+
+    crossing_frames = compute_crossing_frames(traj_data=traj, measurement_line=ml)
+
+    assert crossing_frames.to_dict("records") == [{"id": 145, "frame": 1}]
+
+
+def test_compute_time_distance_line_crossing_just_beyond_line():
+    traj = TrajectoryData(
+        data=pd.DataFrame(
+            {
+                "id": [145, 145, 145, 146, 146, 146],
+                "frame": [2797, 2798, 2799, 2797, 2798, 2799],
+                "x": [0.224759, 0.250009, 0.27654, 0.1, 0.15, 0.2],
+                "y": [-0.180574, -0.172758, -0.163569, 0, 0, 0],
+            }
+        ),
+        frame_rate=25,
+    )
+    ml = MeasurementLine([(0.25, -0.35), (0.25, 0.35)])
+
+    result = compute_time_distance_line(traj_data=traj, measurement_line=ml)
+
+    assert result.columns.to_list() == ["id", "frame", "distance", "time"]
+    assert result["id"].to_list() == [145, 145]
+    assert result["frame"].to_list() == [2797, 2798]
+    assert result["distance"].to_list() == pytest.approx([0.025241, 0.000009])
+    assert result["time"].to_list() == pytest.approx([0.04, 0])
+
+
+def test_compute_crossing_frame_does_not_cross_line_extension():
+    traj = TrajectoryData(
+        data=pd.DataFrame({"id": 1, "frame": [0, 1, 2], "x": [0.2, 0.3, 0.4], "y": 0.351}),
+        frame_rate=25,
+    )
+    ml = MeasurementLine([(0.25, -0.35), (0.25, 0.35)])
+
+    assert compute_crossing_frames(traj_data=traj, measurement_line=ml).empty
+
+
+def test_compute_crossing_frame_counts_touch_when_requested():
+    traj = TrajectoryData(
+        data=pd.DataFrame({"id": 1, "frame": [0, 1, 2, 3], "x": [0.2, 0.25, 0.3, 0.4], "y": 0}),
+        frame_rate=25,
+    )
+    ml = MeasurementLine([(0.25, -0.35), (0.25, 0.35)])
+
+    crossings = _compute_crossing_frames(traj_data=traj, measurement_line=ml, count_on_line=True)
+    assert crossings["frame"].to_list() == [1, 2]
+    crossings = compute_crossing_frames(traj_data=traj, measurement_line=ml)
+    assert crossings["frame"].to_list() == [2]
 
 
 @pytest.mark.parametrize(
