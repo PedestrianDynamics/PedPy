@@ -6,7 +6,7 @@ import logging
 import warnings
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Callable, Final, Optional, Tuple, TypeAlias
+from typing import Callable, Optional, Tuple, TypeAlias
 
 import numpy as np
 import pandas as pd
@@ -698,8 +698,8 @@ def compute_crossing_frames(
     """Compute the frames at the pedestrians pass the measurement line.
 
     As crossing we define a movement that moves across the measurement line.
-    When the movement ends on the line, the line is not crossed. When it
-    starts on the line, it counts as crossed. A visual representation is shown
+    When the movement ends exactly on the line, the line is not crossed. When
+    it starts on the line, it counts as crossed. A visual representation is shown
     below, where the movement goes from left to right and each dot indicates
     the position at one frame. Red highlights where the person has crossed the
     measurement line.
@@ -774,10 +774,7 @@ def _compute_crossing_frames(
         # Case when crossing means movement crosses the line, but the end point
         # is not on it
 
-        # Minimum distance to consider crossing complete
-        CROSSING_THRESHOLD: Final = 1e-5  # noqa: N806
-
-        movement_ends_on_line = shapely.distance(df_movement.end_position, measurement_line.line) < CROSSING_THRESHOLD
+        movement_ends_on_line = shapely.intersects(df_movement.end_position, measurement_line.line)
 
         crossing_frames = df_movement.loc[(movement_crosses_line) & (~movement_ends_on_line)][[ID_COL, FRAME_COL]]
 
