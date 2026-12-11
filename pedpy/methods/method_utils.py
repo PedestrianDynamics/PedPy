@@ -997,18 +997,27 @@ def _compute_movement_acceleration_exclude_border(
     traj_data: TrajectoryData,
     frame_step: int,
 ) -> pd.DataFrame:
-    """Compute the individual movement in the time interval frame_step.
+    """Compute the individual movement which is necessary for acceleration computation.
 
-    The movement is computed for the interval [frame - frame_step: frame +
-    frame_step], if one of the boundaries is not contained in the trajectory
+    Here, the movement is computed for the interval [frame - 2 * frame_step: frame +
+    2 * frame_step], which is twice the time interval used for speed calculation.
+    Explanation: the acceleration a(t_k) is based on the speed difference (v(t_k+n) - v(t_k-n))
+    in the time interval [frame - frame_step: frame + frame_step]:
+    a(t_k) = (v(t_k+n) - v(t_k-n)) / (2n/fps).
+    Both speeds v(t_k+n) and v(t_k-n) are obtained from movements during time intervals
+    [frame - frame_step: frame + frame_step]:
+    v(t_k+n) = (x(t_k+2n) - x(t_k)) / (2n/fps) and v(t_k-n) = (x(t_k) - x(t_k-2n)) / (2n/fps).
+    Therefore, after substituting the speeds in the acceleration formula results in a movement
+    in the time interval [frame - 2 * frame_step: frame + 2 * frame_step]:
+    a(t_k) = (x(t_k+2n) - 2 * x(t_k) + x(t_k-2n)) / (2n/fps).
+
+    The exclude_border method applies: if one of the boundaries is not contained in the trajectory
     frame these points will not be considered.
 
     Args:
         traj_data (pandas.DataFrame): trajectory data
         frame_step (int): how many frames back and forwards are used to compute
             the movement.
-        bidirectional (bool): if True also the future frame_step points
-            will be used to determine the movement
 
     Returns:
         DataFrame containing the columns: 'id', 'frame', 'start_position',
@@ -1022,13 +1031,13 @@ def _compute_movement_acceleration_exclude_border(
     df_movement[START_POSITION_COL] = df_movement.groupby(by=ID_COL).point.shift(2 * frame_step)
     df_movement["start_frame"] = df_movement.groupby(by=ID_COL).frame.shift(2 * frame_step)
 
-    df_movement[MID_POSITION_COL] = df_movement.groupby(by=ID_COL).point.shift(frame_step)
-    df_movement["mid_frame"] = df_movement.groupby(by=ID_COL).frame.shift(frame_step)
+    df_movement[MID_POSITION_COL] = df_movement.point
+    df_movement["mid_frame"] = df_movement.frame
 
-    df_movement[END_POSITION_COL] = df_movement.point
-    df_movement["end_frame"] = df_movement.frame
+    df_movement[END_POSITION_COL] = df_movement.groupby(by=ID_COL).point.shift(-2 * frame_step)
+    df_movement["end_frame"] = df_movement.groupby(by=ID_COL).frame.shift(-2 * frame_step)
 
-    df_movement[WINDOW_SIZE_COL] = df_movement.end_frame - df_movement.mid_frame
+    df_movement[WINDOW_SIZE_COL] = df_movement.end_frame - df_movement.start_frame
     return df_movement[
         [
             ID_COL,

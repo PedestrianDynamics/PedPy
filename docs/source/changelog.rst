@@ -11,6 +11,7 @@ Version 1.6.0 (YYYY-MM-DD)
 
 **Fixes:**
 
+- Fix error in acceleration comoutation. This may change results from :code:`compute_individual_acceleration` and :code:`compute_mean_acceleration_per_frame`.
 - Fix missed crossings when a pedestrian's position lies just beyond a measurement line. This may change results from :code:`compute_n_t`, :code:`compute_flow`, and :code:`compute_time_distance_line`.
 - Fix duplicate columns in :code:`plot_voronoi_cells`: When plotting Voronoi cells, the function now correctly handles cases where duplicate columns may arise in the output DataFrame, ensuring that each column is unique and accurately represents the corresponding data.
 - Minor improvements in documentation, e.g., ensuring correct rendering of equations.
