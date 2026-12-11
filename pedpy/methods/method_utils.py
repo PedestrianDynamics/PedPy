@@ -1009,7 +1009,7 @@ def _compute_movement_acceleration_exclude_border(
     v(t_k+n) = (x(t_k+2n) - x(t_k)) / (2n/fps) and v(t_k-n) = (x(t_k) - x(t_k-2n)) / (2n/fps).
     Therefore, after substituting the speeds in the acceleration formula results in a movement
     in the time interval [frame - 2 * frame_step: frame + 2 * frame_step]:
-    a(t_k) = (x(t_k+2n) - X(t_k-2n)) / (2n/fps).
+    a(t_k) = (x(t_k+2n) - 2 * x(t_k) + x(t_k-2n)) / (2n/fps).
 
     The exclude_border method applies: if one of the boundaries is not contained in the trajectory
     frame these points will not be considered.
