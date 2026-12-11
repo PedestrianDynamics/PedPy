@@ -38,8 +38,15 @@ def compute_individual_acceleration(
 
         \Delta t = 2 n / fps
 
-    The acceleration at time :math:`t_k` can be calculated from the speeds
-    :math:`v(t_{k+n})` and :math:`v(t_{k-n})`:
+    The acceleration :math:`a(t_k)` at time :math:`t_k` is calculated from the
+    difference of the speeds :math:`v(t_{k+n})` and :math:`v(t_{k-n})`
+    divided by the time interval :math:`\Delta t`:
+
+    .. math::
+
+        a_i(t_k) = (v(t_{k+n}) - v(t_{k-n})) / \Delta t
+
+    with
 
     .. math::
 
@@ -49,8 +56,8 @@ def compute_individual_acceleration(
 
         v(t_{k-n}) = \bar{X}(t_{k-n}) / \Delta t
 
-    using the displacements :math:`\bar{X}(t_{k+n})` and :math:`\bar{X}(t_{k-n})`
-    during :math:`\Delta t` around :math:`t_{k+n}` and :math:`t_{k-n}`:
+    The displacements :math:`\bar{X}(t_{k+n})` and :math:`\bar{X}(t_{k-n})`
+    during :math:`\Delta t` around :math:`t_{k+n}` and :math:`t_{k-n}` are:
 
     .. math::
 
@@ -60,15 +67,7 @@ def compute_individual_acceleration(
 
         \bar{X}(t_{k-n}) = X(t_{k}) - X(t_{k-2n})
 
-
-    The acceleration :math:`a_i(t_k)` is then calculated from the difference of
-    the speeds divided by the time interval :math:`\Delta t`:
-
-    .. math::
-
-        a_i(t_k) = (v(t_{k+n}) - v(t_{k-n})) / \Delta t
-
-    which is simplified to
+    After substituting the speed formulas, the acceleration computation becomes:
 
     .. math::
 
@@ -84,6 +83,12 @@ def compute_individual_acceleration(
 
         \Delta\bar{X}(t_k) = X(t_{k+2n}) - 2*X(t_{k}) + X(t_{k-2n})
 
+
+    The final acceleration formula is
+
+    .. math::
+
+        a_i(t_k) = (X(t_{k+2n}) - 2*X(t_{k}) + X(t_{k-2n})) / (\Delta t^{2})
 
     When getting closer to the start, or end of the trajectory data, it is not
     possible to use the full range of the frame interval for computing the
