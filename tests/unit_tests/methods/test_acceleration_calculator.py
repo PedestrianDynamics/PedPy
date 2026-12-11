@@ -12,7 +12,7 @@ from pedpy.errors import AccelerationError
 def acceleration_trajectories():
     frame_rate = 4.0
     rows = []
-    for frame in range(10, 16):
+    for frame in range(10, 20):
         time = (frame - 10) / frame_rate
         # Person 1 moves at constant velocity. Person 2 accelerates at (3, -4) m/s².
         rows.append((1, frame, 2 * time, -time))
@@ -24,8 +24,8 @@ def acceleration_trajectories():
     )
 
 
-@pytest.mark.parametrize(("frame_step", "rows_per_pedestrian"), [(1, 4), (2, 2)])
-def test_compute_individual_acceleration_components(acceleration_trajectories, frame_step, rows_per_pedestrian):
+@pytest.mark.parametrize(("frame_step", "expected_frames"), [(1, range(12, 18)), (2, range(14, 16))])
+def test_compute_individual_acceleration_components(acceleration_trajectories, frame_step, expected_frames):
     result = compute_individual_acceleration(
         traj_data=acceleration_trajectories,
         frame_step=frame_step,
@@ -33,20 +33,22 @@ def test_compute_individual_acceleration_components(acceleration_trajectories, f
     )
 
     assert result.columns.tolist() == [ID_COL, FRAME_COL, ACC_COL, A_X_COL, A_Y_COL]
-    assert result[ID_COL].value_counts().to_dict() == {1: rows_per_pedestrian, 2: rows_per_pedestrian}
+    expected_keys = [(pedestrian, frame) for pedestrian in (1, 2) for frame in expected_frames]
+    actual_keys = sorted(result[[ID_COL, FRAME_COL]].itertuples(index=False, name=None))
+    assert actual_keys == expected_keys
 
     acceleration_columns = [ACC_COL, A_X_COL, A_Y_COL]
     constant_velocity = result.loc[result[ID_COL] == 1, acceleration_columns]
     constant_acceleration = result.loc[result[ID_COL] == 2, acceleration_columns]
     np.testing.assert_allclose(constant_velocity, 0.0, atol=1e-12)
-    np.testing.assert_allclose(constant_acceleration, [(5.0, 3.0, -4.0)] * rows_per_pedestrian)
+    np.testing.assert_allclose(constant_acceleration, [(5.0, 3.0, -4.0)] * len(expected_frames))
 
 
 def test_compute_individual_acceleration_omits_components_by_default(acceleration_trajectories):
     result = compute_individual_acceleration(traj_data=acceleration_trajectories, frame_step=1)
 
     assert result.columns.tolist() == [ID_COL, FRAME_COL, ACC_COL]
-    np.testing.assert_allclose(result.sort_values(ID_COL)[ACC_COL], [0.0] * 4 + [5.0] * 4, atol=1e-12)
+    np.testing.assert_allclose(result.sort_values(ID_COL)[ACC_COL], [0.0] * 6 + [5.0] * 6, atol=1e-12)
 
 
 def test_compute_individual_acceleration_projects_onto_movement_direction(acceleration_trajectories):
@@ -59,15 +61,17 @@ def test_compute_individual_acceleration_projects_onto_movement_direction(accele
 
     # The dot product of (3, -4) with (0.8, -0.6) is 4.8 m/s².
     projected = result.loc[result[ID_COL] == 2, [ACC_COL, A_X_COL, A_Y_COL]]
-    np.testing.assert_allclose(projected, [(4.8, 3.84, -2.88)] * 4)
+    np.testing.assert_allclose(projected, [(4.8, 3.84, -2.88)] * 6)
 
 
-@pytest.mark.parametrize(("stop_frame", "expected_rows"), [(14, 0), (15, 2)])
-def test_compute_individual_acceleration_requires_complete_window(acceleration_trajectories, stop_frame, expected_rows):
+@pytest.mark.parametrize(("stop_frame", "expected_frames"), [(18, []), (19, [14, 14])])
+def test_compute_individual_acceleration_requires_complete_window(
+    acceleration_trajectories, stop_frame, expected_frames
+):
     result = compute_individual_acceleration(traj_data=acceleration_trajectories[:stop_frame], frame_step=2)
 
     assert result.columns.tolist() == [ID_COL, FRAME_COL, ACC_COL]
-    assert len(result) == expected_rows
+    assert result[FRAME_COL].tolist() == expected_frames
 
 
 @pytest.fixture
@@ -88,7 +92,7 @@ def voronoi_acceleration_inputs(acceleration_trajectories):
         columns=[ID_COL, FRAME_COL, ACC_COL],
     )
     return {
-        "traj_data": acceleration_trajectories,
+        "traj_data": acceleration_trajectories[:16],
         "individual_acceleration": accelerations,
         "individual_voronoi_intersection": intersections,
         "measurement_area": measurement_area,
