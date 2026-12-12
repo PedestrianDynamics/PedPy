@@ -238,6 +238,8 @@ def compute_profiles(  # noqa: D417
     )
 
     # Pre-compute all frame-invariant quantities once.
+    grid_tree = shapely.STRtree(grid_cells) if needs_intersection else None
+
     bounds = None
     if density_method == DensityMethod.CLASSIC or speed_method == SpeedMethod.MEAN:
         if axis_aligned_measurement_area is not None:
@@ -267,6 +269,7 @@ def compute_profiles(  # noqa: D417
             grid_intersections_area_frame = _compute_frame_grid_intersection(
                 frame_data=frame_data,
                 grid_cells=grid_cells,
+                grid_tree=grid_tree,
             )
 
         density = _compute_density_for_frame(
@@ -395,12 +398,22 @@ def compute_density_profile(
     if density_method == DensityMethod.GAUSSIAN and gaussian_width is None:
         raise PedPyValueError("Computing a Gaussian density profile needs a parameter 'gaussian_width'.")
 
+    grid_tree = shapely.STRtree(grid_cells) if density_method == DensityMethod.VORONOI else None
+
     density_profiles = []
     for _, frame_data in data_grouped_by_frame:
+        grid_intersections_area_frame = None
+        if grid_tree is not None:
+            grid_intersections_area_frame = _compute_frame_grid_intersection(
+                frame_data=frame_data,
+                grid_cells=grid_cells,
+                grid_tree=grid_tree,
+            )
+
         density = _compute_density_for_frame(
             frame_data=frame_data,
             density_method=density_method,
-            grid_intersections_area_frame=None,
+            grid_intersections_area_frame=grid_intersections_area_frame,
             grid_cells=grid_cells,
             bounds=bounds,
             x_center=x_center,
@@ -700,11 +713,18 @@ def compute_speed_profile(
     if speed_method == SpeedMethod.GAUSSIAN and gaussian_width is None:
         raise PedPyValueError("Computing a Gaussian speed profile needs a parameter 'gaussian_width'.")
 
+    grid_tree = None
+    if grid_intersections_area is None and speed_method in (
+        SpeedMethod.VORONOI,
+        SpeedMethod.ARITHMETIC,
+    ):
+        grid_tree = shapely.STRtree(grid_cells)
+
     speed_profiles = []
     for frame, frame_data in data_grouped_by_frame:
         # Resolve the frame-level intersection from the global matrix when the
-        # caller pre-computed it; otherwise pass None and let the helper
-        # compute it on-the-fly.
+        # caller pre-computed it; otherwise compute it here with the shared
+        # spatial index.
         grid_intersections_area_frame = None
         if grid_intersections_area is not None and speed_method in (
             SpeedMethod.VORONOI,
@@ -714,6 +734,12 @@ def compute_speed_profile(
                 :,
                 data_grouped_by_frame.indices[frame],
             ]
+        elif grid_tree is not None:
+            grid_intersections_area_frame = _compute_frame_grid_intersection(
+                frame_data=frame_data,
+                grid_cells=grid_cells,
+                grid_tree=grid_tree,
+            )
 
         speed = _compute_speed_for_frame(
             frame_data=frame_data,
@@ -1123,22 +1149,33 @@ def _compute_frame_grid_intersection(
     *,
     frame_data: pd.DataFrame,
     grid_cells: npt.NDArray[shapely.Polygon],
+    grid_tree: Optional[shapely.STRtree] = None,
 ) -> npt.NDArray[np.float64]:
     """Compute grid cell-polygon intersection areas for a single frame.
+
+    Only grid cell-polygon pairs whose geometries intersect (found with a
+    spatial index) are intersected; all other entries are zero.
 
     Args:
         frame_data: DataFrame for a single frame containing a 'polygon' column.
         grid_cells: Grid cells used for computing the profiles.
+        grid_tree: Spatial index built from ``grid_cells``. Pass it when
+            calling this function for several frames with the same grid;
+            if ``None`` it is built here.
 
     Returns:
         Intersection areas with shape (num_grid_cells, num_pedestrians_in_frame).
     """
-    return shapely.area(
-        shapely.intersection(
-            np.asarray(grid_cells)[:, np.newaxis],
-            np.asarray(frame_data.polygon)[np.newaxis, :],
-        )
-    )
+    grid_cells = np.asarray(grid_cells)
+    polygons = np.asarray(frame_data.polygon)
+    if grid_tree is None:
+        grid_tree = shapely.STRtree(grid_cells)
+
+    poly_idx, cell_idx = grid_tree.query(polygons, predicate="intersects")
+
+    intersection_area = np.zeros((len(grid_cells), len(polygons)), dtype=np.float64)
+    intersection_area[cell_idx, poly_idx] = shapely.area(shapely.intersection(grid_cells[cell_idx], polygons[poly_idx]))
+    return intersection_area
 
 
 def _compute_grid_polygon_intersection(
@@ -1158,9 +1195,14 @@ def _compute_grid_polygon_intersection(
     num_rows = len(internal_data)
     grid_intersections_area = np.empty((len(grid_cells), num_rows), dtype=np.float64)
 
+    grid_tree = shapely.STRtree(grid_cells)
     col_offset = 0
     for _, frame_data in internal_data.groupby(FRAME_COL):
-        frame_result = _compute_frame_grid_intersection(frame_data=frame_data, grid_cells=grid_cells)
+        frame_result = _compute_frame_grid_intersection(
+            frame_data=frame_data,
+            grid_cells=grid_cells,
+            grid_tree=grid_tree,
+        )
         frame_size = frame_result.shape[1]
         grid_intersections_area[:, col_offset : col_offset + frame_size] = frame_result
         col_offset += frame_size

@@ -9,6 +9,8 @@ Version 1.6.0 (YYYY-MM-DD)
 
 **What's changed:**
 
+- Speed up Voronoi-based profiles (:attr:`DensityMethod.VORONOI`, :attr:`SpeedMethod.VORONOI`, :attr:`SpeedMethod.ARITHMETIC`) and :func:`~compute_grid_cell_polygon_intersection_area` with a spatial index: only grid cells and Voronoi polygons that overlap are intersected. Results are unchanged.
+
 **Fixes:**
 
 - Fix error in acceleration computation. This may change results from :code:`compute_individual_acceleration` and :code:`compute_mean_acceleration_per_frame`.
