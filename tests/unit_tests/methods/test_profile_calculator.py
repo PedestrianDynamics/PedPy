@@ -174,6 +174,31 @@ def test_grid_cell_polygon_intersection_frame_chunked():
         assert np.count_nonzero(col > 0) == 1
 
 
+def test_frame_grid_intersection_sparse_overlap_matches_all_pairs():
+    """Spatial-index intersection equals the all-pairs intersection.
+
+    Covers polygons that overlap no grid cell, polygons that only touch a cell
+    edge, and grid cells that overlap no polygon.
+    """
+    grid_cells, _, _ = get_grid_cells(walkable_area=WalkableArea(shapely.box(0, 0, 4, 3)), grid_size=1.0)
+    polygons = [
+        shapely.box(0.2, 0.2, 1.7, 1.4),  # spans 4 cells
+        shapely.box(10, 10, 11, 11),  # overlaps no grid cell
+        shapely.box(4, 0, 5, 1),  # touches the grid edge only, zero area
+        shapely.Polygon([(2.5, 2.5), (3.5, 2.5), (3.0, 2.9)]),  # inside a single cell
+    ]
+    frame_data = pd.DataFrame({"polygon": polygons})
+
+    result = _profile_calc_module._compute_frame_grid_intersection(frame_data=frame_data, grid_cells=grid_cells)
+
+    expected = shapely.area(shapely.intersection(grid_cells[:, np.newaxis], np.array(polygons)[np.newaxis, :]))
+    assert result.shape == (len(grid_cells), len(polygons))
+    np.testing.assert_array_equal(result, expected)
+    assert not result[:, 1].any()
+    assert not result[:, 2].any()
+    assert (~result.any(axis=1)).any(), "some grid cells should overlap no polygon"
+
+
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 

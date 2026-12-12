@@ -9,6 +9,8 @@ Version 1.6.0 (YYYY-MM-DD)
 
 **What's changed:**
 
+- Speed up Voronoi-based profiles (:attr:`DensityMethod.VORONOI`, :attr:`SpeedMethod.VORONOI`, :attr:`SpeedMethod.ARITHMETIC`) and :func:`~compute_grid_cell_polygon_intersection_area` with a spatial index: only grid cells and Voronoi polygons that overlap are intersected. Results are unchanged.
+
 **Fixes:**
 
 - Fix missed crossings when a pedestrian's position lies just beyond a measurement line. This may change results from :code:`compute_n_t`, :code:`compute_flow`, and :code:`compute_time_distance_line`.
