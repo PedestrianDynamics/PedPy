@@ -13,6 +13,7 @@ Version 1.6.0 (YYYY-MM-DD)
 **What's changed:**
 
 - Speed up Voronoi-based profiles (:attr:`DensityMethod.VORONOI`, :attr:`SpeedMethod.VORONOI`, :attr:`SpeedMethod.ARITHMETIC`) and :func:`~compute_grid_cell_polygon_intersection_area` with a spatial index: only grid cells and Voronoi polygons that overlap are intersected. Results are unchanged.
+- Restructure the user guide: it is split into topic notebooks (measurement setup, loading trajectories, preprocessing, analysis, working with results) and starts with a workflow overview. The fundamental diagram notebooks are now showcases in the user guide, and the methods section was removed. As a result, the URLs of these documentation pages changed.
 
 **Fixes:**
 
