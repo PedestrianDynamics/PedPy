@@ -13,6 +13,8 @@ User Guide
       - Detect and correct outliers and invalid trajectories before the analysis.
     * - :doc:`Analysis <../notebooks/analysis>`
       - Compute density, speed, flow, acceleration, neighborhood, distance to entrance, profiles, RSET maps, and spatial analysis methods.
+    * - :doc:`Working with Results <../notebooks/working_with_results>`
+      - Handle the data and results with Pandas: filter the data, access specific columns, combine results, and save them to disk.
 
 .. toctree::
    :maxdepth: 2
@@ -22,3 +24,4 @@ User Guide
    Load Trajectories <../notebooks/load_trajectories>
    Preprocessing <../notebooks/preprocessing>
    Analysis <../notebooks/analysis>
+   Working with Results <../notebooks/working_with_results>
