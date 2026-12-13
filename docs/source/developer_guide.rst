@@ -233,7 +233,9 @@ To give you a small overview how *PedPy* is organized, take a look:
 
     PedPy
     ├── docs
-    ├── notebooks
+    │   └── source
+    │       ├── notebooks
+    │       └── user_guide
     ├── pedpy
     │   ├── data
     │   ├── io
@@ -247,7 +249,9 @@ To give you a small overview how *PedPy* is organized, take a look:
 
 * ``docs`` contains the everything related to our online documentation.
 
-* ``notebooks`` holds Jupyter notebooks show casing how *PedPy* can be used.
+  * ``source/notebooks`` holds the Jupyter notebooks of the user guide, showcasing how *PedPy* can be used, together with the demo data they use.
+
+  * ``source/user_guide`` contains the landing page of the user guide.
 
 * ``pedpy`` is the actual Python package directory, where our Python source files reside.
 

@@ -37,7 +37,7 @@ extensions = [
 # -- Automatic execution of jupyter notebooks --------------------------------
 nb_execution_excludepatterns = [
     "readthedocs.ipynb",
-    "fundamental_diagram.ipynb",
+    "**/fundamental_diagram.ipynb",
 ]
 nb_execution_timeout = 300
 myst_enable_extensions = [
