@@ -171,6 +171,10 @@ jobs:
         run: |
           jupyter nbconvert --to notebook --execute analysis.ipynb
 
+      - name: Run working with results notebook
+        run: |
+          jupyter nbconvert --to notebook --execute working_with_results.ipynb
+
       - name: Run fundamental diagram notebook
         run: |
           jupyter nbconvert --to notebook --execute fundamental_diagram.ipynb
