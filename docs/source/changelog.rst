@@ -22,6 +22,19 @@ Version 1.6.0 (YYYY-MM-DD)
 - Fix duplicate columns in :code:`plot_voronoi_cells`: When plotting Voronoi cells, the function now correctly handles cases where duplicate columns may arise in the output DataFrame, ensuring that each column is unique and accurately represents the corresponding data.
 - Minor improvements in documentation, e.g., ensuring correct rendering of equations.
 
+Version 1.5.2 (2026-12-11)
+==========================
+
+- Fix missed crossings when a pedestrian's position lies just beyond a measurement line. This may change results from :code:`compute_n_t`, :code:`compute_flow`, and :code:`compute_time_distance_line`.
+
+Version 1.5.1 (2026-07-21)
+==========================
+
+**Fixes:**
+
+- Fix duplicate columns in :code:`plot_voronoi_cells`: When plotting Voronoi cells, the function now correctly handles cases where duplicate columns may arise in the output DataFrame, ensuring that each column is unique and accurately represents the corresponding data.
+- Minor improvements in documentation, e.g., ensuring correct rendering of equations.
+
 Version 1.5.0 (2026-06-02)
 ==========================
 
