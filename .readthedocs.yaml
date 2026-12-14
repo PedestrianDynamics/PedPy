@@ -10,6 +10,8 @@ build:
   os: ubuntu-26.04
   tools:
     python: "3.11"
+  apt_packages:
+    - ffmpeg
 
   jobs:
     pre_build:
@@ -23,12 +25,12 @@ build:
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
-   configuration: docs/source/conf.py
+  configuration: docs/source/conf.py
 
 # Build all formats
 formats: all
 
 # Optionally declare the Python requirements required to build your docs
 python:
-   install:
-   - requirements: docs/requirements.txt
+  install:
+    - requirements: docs/requirements.txt
