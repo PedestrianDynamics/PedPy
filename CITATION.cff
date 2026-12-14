@@ -19,15 +19,27 @@ identifiers:
   - description: This is the collection of archived snapshots of all versions of PedPy
     type: doi
     value: "10.5281/zenodo.7194992"
+  - description: This is the archived snapshot of version 1.5.2 of PedPy
+    type: doi
+    value: "10.5281/zenodo.25160901"
+  - description: This is the archived snapshot of version 1.5.1 of PedPy
+    type: doi
+    value: "10.5281/zenodo.21476844"
   - description: This is the archived snapshot of version 1.5.0 of PedPy
     type: doi
     value: "10.5281/zenodo.20511313"
   - description: This is the archived snapshot of version 1.4.0 of PedPy
     type: doi
-    value: "10.5281/zenodo.14789994"
+    value: "10.5281/zenodo.17081120"
+  - description: This is the archived snapshot of version 1.3.2 of PedPy
+    type: doi
+    value: "10.5281/zenodo.15337052"
+  - description: This is the archived snapshot of version 1.3.1 of PedPy
+    type: doi
+    value: "10.5281/zenodo.14906931"
   - description: This is the archived snapshot of version 1.3.0 of PedPy
     type: doi
-    value: "10.5281/zenodo.17081120"
+    value: "10.5281/zenodo.14789994"
   - description: This is the archived snapshot of version 1.2.0 of PedPy
     type: doi
     value: "10.5281/zenodo.13850961"
