@@ -2,7 +2,7 @@
 Changelog
 *********
 
-Version 1.6.0 (YYYY-MM-DD)
+Version 1.6.0 (2026-12-15)
 ==========================
 
 **New features:**
@@ -12,6 +12,7 @@ Version 1.6.0 (YYYY-MM-DD)
 
 **What's changed:**
 
+- Require pandas >= 3.0.
 - Speed up Voronoi-based profiles (:attr:`DensityMethod.VORONOI`, :attr:`SpeedMethod.VORONOI`, :attr:`SpeedMethod.ARITHMETIC`) and :func:`~compute_grid_cell_polygon_intersection_area` with a spatial index: only grid cells and Voronoi polygons that overlap are intersected. Results are unchanged.
 - Restructure the user guide: it is split into topic notebooks (measurement setup, loading trajectories, preprocessing, analysis, working with results) and starts with a workflow overview. The fundamental diagram notebooks are now showcases in the user guide, and the methods section was removed. As a result, the URLs of these documentation pages changed.
 
@@ -21,6 +22,7 @@ Version 1.6.0 (YYYY-MM-DD)
 - Fix missed crossings when a pedestrian's position lies just beyond a measurement line. This may change results from :code:`compute_n_t`, :code:`compute_flow`, and :code:`compute_time_distance_line`.
 - Fix duplicate columns in :code:`plot_voronoi_cells`: When plotting Voronoi cells, the function now correctly handles cases where duplicate columns may arise in the output DataFrame, ensuring that each column is unique and accurately represents the corresponding data.
 - Minor improvements in documentation, e.g., ensuring correct rendering of equations.
+
 
 Version 1.5.2 (2026-12-11)
 ==========================
