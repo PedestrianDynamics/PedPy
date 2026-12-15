@@ -10,8 +10,6 @@ build:
   os: ubuntu-26.04
   tools:
     python: "3.11"
-  apt_packages:
-    - ffmpeg
 
   jobs:
     pre_build:
