@@ -2,7 +2,10 @@
 
 # pylint: disable=C0302
 
+import base64
+import io
 import logging
+import re
 import warnings
 from typing import Any, List, Optional
 
@@ -14,6 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import shapely
+from PIL import Image
 from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.colors import Normalize, to_rgb
 from matplotlib.patches import Polygon
@@ -2140,6 +2144,40 @@ def animate_voronoi_cells(  # noqa: PLR0915
         interval=_animation_interval(frame_rate, frame_step, realtime_factor),
         blit=False,  # the frame counter is in the title, outside the blitted axes area
     )
+
+
+_PNG_FRAME = re.compile(r'data:image/png;base64,([^"]+)')
+
+
+def _quantize_png_frame(match: re.Match[str]) -> str:
+    # b64decode skips the line continuations of the JavaScript string
+    with Image.open(io.BytesIO(base64.b64decode(match.group(1)))) as frame:
+        # FASTOCTREE keeps the gradient of a colorbar, MEDIANCUT merges its shades into visible bands
+        palette = frame.convert("RGB").quantize(colors=256, method=Image.Quantize.FASTOCTREE)
+    png = io.BytesIO()
+    palette.save(png, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+
+
+def animation_to_jshtml(animation: matplotlib.animation.Animation) -> str:
+    """Convert an animation to HTML with playback controls, with frames reduced to 256 colors.
+
+    Like :meth:`matplotlib.animation.Animation.to_jshtml`, but each frame is
+    stored as a 256-color PNG. This is less than half the size, without a
+    visible difference for the plots of PedPy. In a notebook, display it with
+    ``from IPython.display import HTML; HTML(animation_to_jshtml(anim))``.
+
+    The size limit of matplotlib (``animation.embed_limit``) applies to the
+    frames before they are reduced.
+
+    Args:
+        animation (matplotlib.animation.Animation): animation to convert, e.g.
+            from :func:`animate_trajectories`
+
+    Returns:
+        HTML of the animation as string
+    """
+    return _PNG_FRAME.sub(_quantize_png_frame, animation.to_jshtml())
 
 
 def plot_measurement_setup(
