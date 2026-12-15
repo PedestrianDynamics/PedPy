@@ -2,13 +2,14 @@
 Changelog
 *********
 
-Version 1.6.0 (2026-12-15)
+Version 1.6.0 (2026-12-16)
 ==========================
 
 **New features:**
 
 - Add :code:`animate_trajectories` to animate trajectories frame-by-frame, optionally colored by per-pedestrian values (e.g., speed or Voronoi density) and with fading trails.
 - Add :code:`animate_voronoi_cells` to animate the individual Voronoi cells, colored by e.g. the density, optionally with the pedestrian positions.
+- Add :code:`animation_to_jshtml` to embed animations with playback controls in notebooks, with frames reduced to 256 colors, which makes them less than half the size of matplotlib's :code:`to_jshtml`.
 
 **What's changed:**
 

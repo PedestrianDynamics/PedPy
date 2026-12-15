@@ -2,7 +2,10 @@
 
 # pylint: disable=C0302
 
+import base64
+import io
 import logging
+import re
 import warnings
 from typing import Any, List, Optional
 
@@ -14,6 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import shapely
+from PIL import Image
 from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.colors import Normalize, to_rgb
 from matplotlib.patches import Polygon
@@ -1670,6 +1674,11 @@ def _setup_animation_axes(
     axes.set_ylabel(y_label)
 
 
+def _animation_colorbar_axes(axes: matplotlib.axes.Axes) -> matplotlib.axes.Axes:
+    """Axes for a colorbar as high as the plot, with a fixed width so wide and tall layouts look alike."""
+    return make_axes_locatable(axes).append_axes("right", size=0.15, pad=0.1)
+
+
 def _animation_frame_title(title: str, frame: int, frame_rate: float) -> str:
     """Title of an animation frame, with the time if the frame rate is known."""
     time_str = f"  t = {frame / frame_rate:.2f} s" if frame_rate > 0 else ""
@@ -1881,7 +1890,7 @@ def animate_trajectories(  # noqa: PLR0912,PLR0915
         )
         sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
         sm.set_array([])
-        fig.colorbar(sm, ax=axes, label=cb_label if cb_label is not None else color_column)
+        fig.colorbar(sm, cax=_animation_colorbar_axes(axes), label=cb_label if cb_label is not None else color_column)
     else:
         scatter = axes.scatter(
             [0],
@@ -2107,7 +2116,7 @@ def animate_voronoi_cells(  # noqa: PLR0915
             cb_label = {DENSITY_COL: r"$\rho$ / $\frac{1}{m^2}$", SPEED_COL: r"v / $\frac{m}{s}$"}.get(
                 color_by_column, color_by_column
             )
-        fig.colorbar(cells, ax=axes, label=cb_label)
+        fig.colorbar(cells, cax=_animation_colorbar_axes(axes), label=cb_label)
 
     frame_rate = traj_data.frame_rate if traj_data is not None else 0
 
@@ -2135,6 +2144,40 @@ def animate_voronoi_cells(  # noqa: PLR0915
         interval=_animation_interval(frame_rate, frame_step, realtime_factor),
         blit=False,  # the frame counter is in the title, outside the blitted axes area
     )
+
+
+_PNG_FRAME = re.compile(r'data:image/png;base64,([^"]+)')
+
+
+def _quantize_png_frame(match: re.Match[str]) -> str:
+    # b64decode skips the line continuations of the JavaScript string
+    with Image.open(io.BytesIO(base64.b64decode(match.group(1)))) as frame:
+        # FASTOCTREE keeps the gradient of a colorbar, MEDIANCUT merges its shades into visible bands
+        palette = frame.convert("RGB").quantize(colors=256, method=Image.Quantize.FASTOCTREE)
+    png = io.BytesIO()
+    palette.save(png, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+
+
+def animation_to_jshtml(animation: matplotlib.animation.Animation) -> str:
+    """Convert an animation to HTML with playback controls, with frames reduced to 256 colors.
+
+    Like :meth:`matplotlib.animation.Animation.to_jshtml`, but each frame is
+    stored as a 256-color PNG. This is less than half the size, without a
+    visible difference for the plots of PedPy. In a notebook, display it with
+    ``from IPython.display import HTML; HTML(animation_to_jshtml(anim))``.
+
+    The size limit of matplotlib (``animation.embed_limit``) applies to the
+    frames before they are reduced.
+
+    Args:
+        animation (matplotlib.animation.Animation): animation to convert, e.g.
+            from :func:`animate_trajectories`
+
+    Returns:
+        HTML of the animation as string
+    """
+    return _PNG_FRAME.sub(_quantize_png_frame, animation.to_jshtml())
 
 
 def plot_measurement_setup(
